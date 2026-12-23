@@ -5,7 +5,9 @@
   "private": true,
   "scripts": {
     "step1": "node 01_echo_bot.js",
-    "step2": "node 02_bridge_to_brain.js"
+    "step2": "node 02_bridge_to_brain.js",
+    "step3": "node 03_bridge_with_approval.js",
+    "start": "node 04_bridge_with_media.js"
   },
   "dependencies": {
     "qrcode-terminal": "^0.12.0",

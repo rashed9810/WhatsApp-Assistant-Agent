@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp Assistant</title>
+<style>
+:root { color-scheme: light dark;
+  --bg:#f4f5f2; --card:#fff; --ink:#1c2420; --muted:#5d6a63; --line:#d9ded9; --accent:#0f6b4f; --on-accent:#fff;
+  --them:#eceeea; --urgent:#a8321c; --urgent-bg:#fbe9e4; }
+@media (prefers-color-scheme: dark) { :root {
+  --bg:#121614; --card:#1b211e; --ink:#e6ebe7; --muted:#9aa8a0; --line:#313a35; --accent:#58c39c; --on-accent:#0c1a14;
+  --them:#28302b; --urgent:#ff9d85; --urgent-bg:#3a201a; } }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,"Noto Sans Bengali",sans-serif }
+header, main { max-width:820px; margin:0 auto; padding:0 16px }
+header { padding-top:24px }
+h1 { font-size:22px; margin:0 } h2 { font-size:17px; margin:24px 0 8px }
+#status { color:var(--muted); font-size:14px; margin:4px 0 16px }
+#status.bad { color:var(--urgent); font-weight:600 }
+nav { display:flex; gap:4px; border-bottom:1px solid var(--line); overflow-x:auto }
+nav button { background:none; border:0; border-bottom:3px solid transparent; border-radius:0; color:var(--muted); padding:10px 12px; white-space:nowrap }
+nav button[aria-selected=true] { color:var(--ink); border-color:var(--accent); font-weight:600 }
+main { padding-top:16px; padding-bottom:64px }
+section[hidden] { display:none }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:12px }
+.card.urgent { border-color:var(--urgent) }
+.top { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline }
+.muted { color:var(--muted); font-size:14px }
+.tag { font-size:13px; font-weight:600; color:var(--urgent); background:var(--urgent-bg); padding:1px 8px; border-radius:6px }
+.them { background:var(--them); border-radius:10px; padding:8px 12px; margin:10px 0; width:fit-content; max-width:100%; white-space:pre-wrap; overflow-wrap:anywhere }
+label { display:block; font-size:14px; color:var(--muted) }
+input, textarea, select, button { font:inherit; color:inherit }
+input, textarea, select { width:100%; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px }
+textarea { resize:vertical; min-height:64px }
+button { cursor:pointer; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 14px; min-height:42px }
+button.main { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600 }
+button:disabled { opacity:.5; cursor:default }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+.row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-top:10px }
+.check { display:flex; gap:8px; align-items:center; color:var(--ink); margin-top:12px } .check input { width:20px; height:20px }
+.empty { color:var(--muted); padding:24px 0 }
+details { margin-top:8px } pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; margin:8px 0 0 }
+#toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:8px; max-width:90vw }
+#toast:empty { display:none }
+</style>
+</head>
+<body>
+<header>
+  <h1>WhatsApp Assistant</h1>
+  <p id="status">Connecting…</p>
+  <nav role="tablist">
+    <button role="tab" data-tab="waiting" aria-selected="true">Waiting for you</button>
+    <button role="tab" data-tab="contacts" aria-selected="false">Contacts</button>
+    <button role="tab" data-tab="facts" aria-selected="false">Facts about you</button>
+    <button role="tab" data-tab="activity" aria-selected="false">Activity</button>
+    <button role="tab" data-tab="try" aria-selected="false">Try it</button>
+  </nav>
+</header>
+<main>
+  <section id="waiting"></section>
+  <section id="contacts" hidden></section>
+  <section id="facts" hidden>
+    <p class="muted">The assistant may use these as true, for example “Free on Friday evening”. It ignores them after the end date.</p>
+    <form id="factForm" class="card">
+      <label>Fact <input name="text" required placeholder="Free on Friday evening"></label>
+      <div class="grid"><label>True until (optional) <input name="valid_until" type="date"></label></div>
+      <div class="row"><button class="main">Add fact</button></div>
+    </form>
+    <div id="factList"></div>
+  </section>
+  <section id="activity" hidden></section>
+  <section id="try" hidden>
+    <p class="muted">Pretend a contact sends you a message. Nothing is saved or sent, but it does use your OpenAI credit.</p>
+    <form id="tryForm" class="card">
+      <label>Contact <select name="number" required></select></label>
+      <label style="margin-top:10px">Their message <textarea name="text" required></textarea></label>
+      <div class="row"><button class="main">See what it would do</button></div>
+    </form>
+    <div id="tryResult"></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+// All text from WhatsApp is inserted with textContent, never as HTML, so a message can't run code here.
+const $ = (s) => document.querySelector(s);
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((c) => c !== null && c !== undefined));
+  return node;
+}
+let toastTimer;
+function toast(text) {
+  $('#toast').textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('#toast').textContent = ''; }, 5000);
+}
+async function api(path, method = 'GET', body) {
+  let res;
+  try {
+    res = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  } catch { throw new Error('The brain is not running. Start it with: python run_step8.py'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `Error ${res.status}`);
+  return data;
+}
+// Runs a button's action once, and shows the error if it fails.
+async function act(button, fn) {
+  button.disabled = true;
+  try { await fn(); } catch (err) { toast(err.message); } finally { button.disabled = false; }
+}
+const time = (s) => new Date(s * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+// ---------- waiting ----------
+const cards = new Map(); // id -> card. Existing cards are kept, so your typing survives a refresh.
+
+function waitingCard(p) {
+  const box = el('textarea', { value: p.draft_text || '', placeholder: 'No draft. Write a reply to send one.' });
+  const send = el('button', { className: 'main', textContent: 'Send' });
+  const skip = el('button', { textContent: 'Don’t reply' });
+  send.onclick = () => act(send, async () => {
+    if (!box.value.trim()) throw new Error('Write a reply first.');
+    await api(`/pending/${p.id}/approve`, 'POST', { text: box.value });
+    toast('Approved. The bridge sends it in a few seconds.');
+    await refresh();
+  });
+  skip.onclick = () => act(skip, async () => { await api(`/pending/${p.id}/reject`, 'POST'); await refresh(); });
+  return el('article', { className: 'card' + (p.urgency === 'high' ? ' urgent' : '') },
+    el('div', { className: 'top' },
+      el('strong', { textContent: p.display_name || p.number }),
+      p.urgency === 'high' ? el('span', { className: 'tag', textContent: 'Urgent' }) : null,
+      el('span', { className: 'muted', textContent: time(p.created_at) })),
+    p.summary ? el('div', { className: 'muted', textContent: p.summary }) : null,
+    el('div', { className: 'them', textContent: p.incoming_text || '(a message the assistant can’t read; see your phone)' }),
+    el('label', {}, 'Your reply', box),
+    el('div', { className: 'row' }, send, skip),
+    el('details', {}, el('summary', { className: 'muted', textContent: 'Why it was held' }),
+      el('pre', { textContent: p.reason })));
+}
+async function loadWaiting() {
+  const items = await api('/pending');
+  const ids = new Set(items.map((p) => p.id));
+  for (const [id, card] of cards) if (!ids.has(id)) { card.remove(); cards.delete(id); }
+  const root = $('#waiting');
+  root.querySelector('.empty')?.remove();
+  items.forEach((p, i) => {
+    if (!cards.has(p.id)) cards.set(p.id, waitingCard(p));
+    const card = cards.get(p.id);
+    if (root.children[i] !== card) root.insertBefore(card, root.children[i] || null);
+  });
+  if (!items.length) root.append(el('p', { className: 'empty', textContent: 'Nothing is waiting. New drafts appear here by themselves.' }));
+  const urgent = items.filter((p) => p.urgency === 'high').length;
+  document.title = (urgent ? `(${urgent} urgent) ` : items.length ? `(${items.length}) ` : '') + 'WhatsApp Assistant';
+  $('[data-tab=waiting]').textContent = 'Waiting for you' + (items.length ? ` (${items.length})` : '');
+}
+
+// ---------- contacts ----------
+function contactCard(c) {
+  const field = (label, key) => {
+    const input = el('input', { value: c[key], name: key });
+    return el('label', {}, label, input);
+  };
+  const auto = el('input', { type: 'checkbox', checked: c.auto_reply === 1, name: 'auto_reply' });
+  const save = el('button', { className: 'main', textContent: 'Save' });
+  const form = el('form', { className: 'card' },
+    el('div', { className: 'top' }, el('strong', { textContent: c.display_name }), el('span', { className: 'muted', textContent: '+' + c.number })),
+    el('div', { className: 'grid' }, field('Name', 'display_name'), field('Relationship (friend, family, boss…)', 'relationship'),
+      field('Language (bangla, english, banglish)', 'language'), field('Notes for the assistant', 'notes')),
+    el('label', { className: 'check' }, auto, 'May reply automatically when every check passes'),
+    el('div', { className: 'row' }, save));
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    act(save, async () => {
+      const data = Object.fromEntries(new FormData(form));
+      await api(`/contacts/${encodeURIComponent(c.number)}`, 'PATCH', { ...data, auto_reply: auto.checked ? 1 : 0 });
+      toast('Saved.');
+    });
+  };
+  return form;
+}
+async function loadContacts() {
+  const list = await api('/contacts');
+  $('#contacts').replaceChildren(
+    el('p', { className: 'muted', textContent: 'The bridge also only sends to numbers listed in bridge/config.js (ALLOWED_NUMBERS).' }),
+    ...(list.length ? list.map(contactCard) : [el('p', { className: 'empty', textContent: 'No contacts yet. They appear when someone messages you.' })]));
+}
+
+// ---------- facts ----------
+async function loadFacts() {
+  const list = await api('/facts');
+  $('#factList').replaceChildren(...(list.length ? list.map((f) => {
+    const del = el('button', { textContent: 'Delete' });
+    del.onclick = () => act(del, async () => { await api(`/facts/${f.id}`, 'DELETE'); await loadFacts(); });
+    return el('div', { className: 'card' }, el('div', { textContent: f.text }),
+      el('div', { className: 'muted', textContent: f.valid_until ? `Until ${f.valid_until}` : 'No end date' }),
+      el('div', { className: 'row' }, del));
+  }) : [el('p', { className: 'empty', textContent: 'No facts yet.' })]));
+}
+$('#factForm').onsubmit = (e) => {
+  e.preventDefault();
+  const form = e.target;
+  act(form.querySelector('button'), async () => {
+    const d = Object.fromEntries(new FormData(form));
+    await api('/facts', 'POST', { text: d.text, valid_until: d.valid_until || null });
+    form.reset();
+    await loadFacts();
+  });
+};
+
+// ---------- activity ----------
+const WORD = { reply: 'Replied automatically', hold: 'Held for you', ignore: 'No reply' };
+async function loadActivity() {
+  const [s, list] = await Promise.all([api('/stats'), api('/decisions?limit=50')]);
+  $('#activity').replaceChildren(
+    el('div', { className: 'card' },
+      el('strong', { textContent: s.reviewed ? `You sent ${s.percent_right}% of drafts unchanged` : 'No drafts reviewed yet' }),
+      el('div', { className: 'muted', textContent: `Unchanged ${s.approved_unchanged}, edited ${s.approved_edited}, not sent ${s.rejected}. Sent automatically: ${s.sent_automatically}.` })),
+    ...list.map((d) => el('article', { className: 'card' },
+      el('div', { className: 'top' }, el('strong', { textContent: d.display_name }),
+        el('span', { textContent: WORD[d.action] || d.action }), el('span', { className: 'muted', textContent: time(d.created_at) })),
+      el('div', { className: 'them', textContent: d.incoming_text || '(no text)' }),
+      d.reply_text ? el('div', { textContent: `Draft: ${d.reply_text}` }) : null,
+      el('details', {}, el('summary', { className: 'muted', textContent: 'Steps it took' }),
+        el('pre', { textContent: [...(d.trace || []), `result: ${d.reason}`].join('\n') })))));
+}
+
+// ---------- try it ----------
+async function loadTry() {
+  const list = await api('/contacts');
+  $('#tryForm select').replaceChildren(...list.map((c) => el('option', { value: c.number, textContent: `${c.display_name} (+${c.number})` })));
+}
+$('#tryForm').onsubmit = (e) => {
+  e.preventDefault();
+  act(e.target.querySelector('button'), async () => {
+    $('#tryResult').replaceChildren(el('p', { className: 'muted', textContent: 'Thinking…' }));
+    try {
+      const r = await api('/test-draft', 'POST', Object.fromEntries(new FormData(e.target)));
+      const word = { SEND: 'It would send this automatically', HOLD: 'It would hold this for you', 'NO REPLY': 'It would not reply' }[r.would];
+      $('#tryResult').replaceChildren(el('div', { className: 'card' }, el('strong', { textContent: word }),
+        r.reply ? el('div', { className: 'them', textContent: r.reply }) : null,
+        el('pre', { textContent: [...r.trace, `reason: ${r.reason}`].join('\n') })));
+    } catch (err) { $('#tryResult').replaceChildren(); throw err; }
+  });
+};
+
+// ---------- tabs and refresh ----------
+const LOAD = { waiting: loadWaiting, contacts: loadContacts, facts: loadFacts, activity: loadActivity, try: loadTry };
+document.querySelectorAll('nav button').forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-selected', x === b));
+    document.querySelectorAll('main > section').forEach((s) => { s.hidden = s.id !== b.dataset.tab; });
+    LOAD[b.dataset.tab]().catch((err) => toast(err.message));
+  };
+});
+async function refresh() {
+  try {
+    await loadWaiting();
+    const h = await api('/health');
+    $('#status').textContent = `Brain running, model ${h.model}`;
+    $('#status').className = '';
+  } catch (err) {
+    $('#status').textContent = err.message;
+    $('#status').className = 'bad';
+  }
+}
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>

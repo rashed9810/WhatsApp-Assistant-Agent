@@ -1,0 +1,5 @@
+# Step 7b = photos (optional, big download: 2 to 6 GB). Everything from Step 5 + BLIP
+-r requirements_step5.txt
+transformers>=4.40
+torch>=2.2
+pillow>=10
