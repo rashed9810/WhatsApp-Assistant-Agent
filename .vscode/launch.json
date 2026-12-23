@@ -2,6 +2,47 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Brain: Step 8 (dashboard) - main_v8",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["main_v8:app", "--port", "8000"],
+      "cwd": "${workspaceFolder}/brain",
+      "python": "${workspaceFolder}/brain/.venv/bin/python",
+      "windows": {
+        "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe"
+      },
+      "env": {
+        "PYTHONUTF8": "1"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Bridge: Step 8 (voice + photos)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/bridge/04_bridge_with_media.js",
+      "cwd": "${workspaceFolder}/bridge",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Tool: check Step 8 (offline, free)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/brain/check_step8.py",
+      "cwd": "${workspaceFolder}/brain",
+      "python": "${workspaceFolder}/brain/.venv/bin/python",
+      "windows": {
+        "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe"
+      },
+      "env": {
+        "PYTHONUTF8": "1"
+      },
+      "console": "integratedTerminal"
+    },
+    {
       "name": "Brain: Step 4 (AI drafts) - main_v4",
       "type": "debugpy",
       "request": "launch",
@@ -9,8 +50,12 @@
       "args": ["main_v4:app", "--port", "8000"],
       "cwd": "${workspaceFolder}/brain",
       "python": "${workspaceFolder}/brain/.venv/bin/python",
-      "windows": { "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe" },
-      "env": { "PYTHONUTF8": "1" },
+      "windows": {
+        "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe"
+      },
+      "env": {
+        "PYTHONUTF8": "1"
+      },
       "console": "integratedTerminal",
       "justMyCode": true
     },
@@ -22,8 +67,12 @@
       "args": ["main_v3:app", "--port", "8000"],
       "cwd": "${workspaceFolder}/brain",
       "python": "${workspaceFolder}/brain/.venv/bin/python",
-      "windows": { "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe" },
-      "env": { "PYTHONUTF8": "1" },
+      "windows": {
+        "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe"
+      },
+      "env": {
+        "PYTHONUTF8": "1"
+      },
       "console": "integratedTerminal",
       "justMyCode": true
     },
@@ -35,8 +84,12 @@
       "args": ["main:app", "--port", "8000"],
       "cwd": "${workspaceFolder}/brain",
       "python": "${workspaceFolder}/brain/.venv/bin/python",
-      "windows": { "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe" },
-      "env": { "PYTHONUTF8": "1" },
+      "windows": {
+        "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe"
+      },
+      "env": {
+        "PYTHONUTF8": "1"
+      },
       "console": "integratedTerminal",
       "justMyCode": true
     },
@@ -74,8 +127,12 @@
       "program": "${workspaceFolder}/brain/check_setup.py",
       "cwd": "${workspaceFolder}/brain",
       "python": "${workspaceFolder}/brain/.venv/bin/python",
-      "windows": { "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe" },
-      "env": { "PYTHONUTF8": "1" },
+      "windows": {
+        "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe"
+      },
+      "env": {
+        "PYTHONUTF8": "1"
+      },
       "console": "integratedTerminal"
     },
     {
@@ -86,8 +143,12 @@
       "args": ["--live"],
       "cwd": "${workspaceFolder}/brain",
       "python": "${workspaceFolder}/brain/.venv/bin/python",
-      "windows": { "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe" },
-      "env": { "PYTHONUTF8": "1" },
+      "windows": {
+        "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe"
+      },
+      "env": {
+        "PYTHONUTF8": "1"
+      },
       "console": "integratedTerminal"
     },
     {
@@ -95,11 +156,21 @@
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/brain/import_chat_export.py",
-      "args": ["${input:exportFile}", "--me", "${input:myName}", "--number", "${input:contactNumber}"],
+      "args": [
+        "${input:exportFile}",
+        "--me",
+        "${input:myName}",
+        "--number",
+        "${input:contactNumber}"
+      ],
       "cwd": "${workspaceFolder}/brain",
       "python": "${workspaceFolder}/brain/.venv/bin/python",
-      "windows": { "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe" },
-      "env": { "PYTHONUTF8": "1" },
+      "windows": {
+        "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe"
+      },
+      "env": {
+        "PYTHONUTF8": "1"
+      },
       "console": "integratedTerminal"
     },
     {
@@ -107,15 +178,27 @@
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/brain/import_chat_export.py",
-      "args": ["${input:exportFile}", "--list-senders"],
+      "args": [
+        "${input:exportFile}",
+        "--list-senders"
+      ],
       "cwd": "${workspaceFolder}/brain",
       "python": "${workspaceFolder}/brain/.venv/bin/python",
-      "windows": { "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe" },
-      "env": { "PYTHONUTF8": "1" },
+      "windows": {
+        "python": "${workspaceFolder}/brain/.venv/Scripts/python.exe"
+      },
+      "env": {
+        "PYTHONUTF8": "1"
+      },
       "console": "integratedTerminal"
     }
   ],
   "compounds": [
+    {
+      "name": "RUN STEP 8: Brain (dashboard) + Bridge",
+      "configurations": ["Brain: Step 8 (dashboard) - main_v8", "Bridge: Step 8 (voice + photos)"],
+      "stopAll": true
+    },
     {
       "name": "RUN STEP 4: Brain (AI) + Bridge",
       "configurations": ["Brain: Step 4 (AI drafts) - main_v4", "Bridge: Step 3 (with approval)"],

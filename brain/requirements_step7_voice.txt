@@ -1,0 +1,5 @@
+# Step 7a = voice notes (optional). Everything from Step 5 + faster-whisper
+-r requirements_step5.txt
+faster-whisper>=1.1,<2
+# faster-whisper 1.2 cannot open audio files with av 19
+av<19
